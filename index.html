@@ -894,7 +894,7 @@ function renderBadges(){
 }
 function showBadge(id){const e=state.employees.find(x=>x.id===id);if(!e)return;const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px';ov.innerHTML=`<div style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;max-width:360px;width:100%;text-align:center">${e.photo?`<img src="${esc(e.photo)}" style="width:120px;height:156px;object-fit:cover;border-radius:12px;object-position:center 20%">`:''}<h2>${esc(e.lastName||'')} ${esc(e.firstName||'')}</h2><div class="vcompany">${esc(companyNameOf(e))}</div><p class="muted">📍 ${esc(e.site||t('site_unknown'))}</p><p class="muted">${esc(e.matricule)} • ${esc(e.badgeNumber||'')}</p><p class="muted">${t('validite')} : ${esc(e.validityDate||'—')} • ${badgeStatus(e)}</p><button class="btn alt" onclick="this.closest('div').parentElement.remove()">OK</button></div>`;ov.onclick=(ev)=>{if(ev.target===ov)ov.remove();};document.body.appendChild(ov);}
 
-const CTRL_APP_VERSION='1.1.0';
+const CTRL_APP_VERSION='1.2.0';
 const CTRL_UPDATE_URL='https://martialroyal.github.io/assicoretechnologies/version-controle.json';
 async function checkForUpdates(){try{const res=await fetch(CTRL_UPDATE_URL,{cache:'no-store'});if(!res.ok)throw 0;const data=await res.json();if(data&&data.version&&data.version!==CTRL_APP_VERSION){toast(t('update_new').replace('{v}',data.version),'info');if(data.url)window.open(data.url,'_blank');}else{toast(t('update_ok'),'success');}}catch(_){toast(t('update_offline'),'error');}}
 
