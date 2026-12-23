@@ -107,6 +107,13 @@
   body.contrast #verdict.allow,body.contrast #verdict.deny{border-width:4px;}
   body.kiosk nav{display:none;}
   body.kiosk header .agent,body.kiosk #hdrLang,body.kiosk #hdrEye{display:none!important;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:160;padding:16px;}
+  .modal-overlay.show{display:flex;}
+  .modal-overlay .lock-box{text-align:left;max-height:92vh;overflow:auto;}
+  .modal-overlay h2{text-align:center;}
+  .modal-overlay .field input[type="checkbox"]{width:auto;margin-right:8px;}
+  .recovery-code{font:900 24px/1.4 monospace;letter-spacing:2px;color:var(--gold);text-align:center;padding:14px;border:2px dashed var(--gold);border-radius:14px;margin:12px 0;user-select:all;}
+  .security-note{padding:10px;border-radius:12px;background:rgba(56,189,248,.10);border:1px solid var(--sky);color:var(--muted);font-size:12px;line-height:1.5;}
 </style>
 </head>
 <body>
@@ -204,8 +211,12 @@
           <option value="0" data-i18n="autolock_never">Jamais</option>
         </select>
       </div>
+      <p class="security-note" id="whatsappSettings" style="margin:10px 0"></p>
       <div class="btn-row">
         <button class="btn alt" data-i18n="pref_change_pin" onclick="openPinPad('change')">Changer le code PIN</button>
+        <button class="btn alt" data-i18n="change_whatsapp" onclick="openPinPad('whatsapp')">Changer le numéro WhatsApp</button>
+        <button class="btn alt" data-i18n="configure_recovery" onclick="openPinPad('recoverySetup')">Configurer la récupération WhatsApp</button>
+        <button class="btn alt" data-i18n="forgot_pin" onclick="openRecovery()">Mot de passe oublié ?</button>
         <button class="btn alt" data-i18n="set_lock" onclick="lockApp()">Verrouiller</button>
       </div>
     </div>
@@ -250,6 +261,7 @@
         <button class="btn alt" data-i18n="import_multi" onclick="document.getElementById('fileBackup').click()">Importer des dossiers .bdep</button>
         <input id="fileBackup" type="file" accept=".json,.bdep,application/json" multiple style="display:none" onchange="importBackup(event)" />
       </div>
+      <p class="muted" data-i18n="backup_security"></p>
       <div class="btn-row" style="margin-bottom:8px">
         <button class="btn alt" data-i18n="bck_export" onclick="exportFullBackup()">⬇ Sauvegarde complète .bck</button>
         <button class="btn alt" data-i18n="bck_import" onclick="document.getElementById('fileBck').click()">Restaurer .bck</button>
@@ -310,6 +322,48 @@
       <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
       <button disabled style="visibility:hidden">·</button><button data-k="0">0</button><button data-k="del">⌫</button>
     </div>
+    <div class="btn-row" style="margin-top:12px;justify-content:center">
+      <button class="btn alt" id="forgotPinBtn" data-i18n="forgot_pin" onclick="openRecovery()">Mot de passe oublié ?</button>
+      <button class="btn alt" id="pinCancelBtn" data-i18n="close" onclick="cancelPinPad()">Fermer</button>
+    </div>
+  </div>
+</div>
+<div id="accountOverlay" class="modal-overlay">
+  <div class="lock-box">
+    <h2 id="accountTitle"></h2>
+    <p class="muted" id="accountSub"></p>
+    <div id="accountForm">
+      <div class="field"><label data-i18n="whatsapp_label" for="whatsappInput"></label><input id="whatsappInput" inputmode="tel" autocomplete="tel" data-i18n-ph="whatsapp_ph" placeholder="Ex. +225 07 07 07 07 07" /></div>
+      <p class="muted" id="accountCurrent"></p>
+    </div>
+    <div id="recoveryCodeBox" style="display:none">
+      <p class="muted" data-i18n="recovery_code_sub"></p>
+      <div class="recovery-code" id="recoveryCodeText"></div>
+      <div class="btn-row" style="justify-content:center;margin-bottom:10px">
+        <button class="btn alt" data-i18n="recovery_copy" onclick="copyRecoveryCode()">Copier le code</button>
+        <button class="btn alt" data-i18n="recovery_open_wa" onclick="openAccountWhatsApp()">Ouvrir WhatsApp</button>
+      </div>
+      <label class="switch-row" style="cursor:pointer"><span data-i18n="recovery_saved"></span><input id="recoverySaved" type="checkbox" /></label>
+    </div>
+    <p id="accountMsg" style="color:var(--red);font-size:13px;min-height:20px"></p>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn" id="accountPrimary" onclick="accountPrimary()"></button>
+      <button class="btn alt" data-i18n="close" onclick="closeAccount()">Fermer</button>
+    </div>
+  </div>
+</div>
+<div id="recoveryOverlay" class="modal-overlay">
+  <div class="lock-box">
+    <h2 data-i18n="recovery_title">Mot de passe oublié</h2>
+    <p class="muted" data-i18n="recovery_sub"></p>
+    <p class="security-note" id="recoveryWhatsapp"></p>
+    <div class="field"><label data-i18n="recovery_label" for="recoveryCodeInput"></label><input id="recoveryCodeInput" autocomplete="off" autocapitalize="characters" placeholder="BM-XXXX-XXXX" onkeydown="if(event.key==='Enter')validateRecovery()" /></div>
+    <p id="recoveryMsg" style="color:var(--red);font-size:13px;min-height:20px"></p>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn" data-i18n="recovery_validate" onclick="validateRecovery()">Valider le code</button>
+      <button class="btn alt" data-i18n="recovery_open_wa" onclick="openRecoveryWhatsApp()">Ouvrir WhatsApp</button>
+      <button class="btn alt" data-i18n="close" onclick="closeRecovery()">Fermer</button>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -331,7 +385,7 @@ Based on jsqrencode | (C) 2010 tz@execpc.com | GPL v3 License
 <script>
 /* ================= BadgeMine Contrôle — moteur ================= */
 const KEY='BADGEMINE_CONTROLE_STATE_V1';
-const DEFAULTS={language:'fr',theme:'nuit',sound:true,vibrate:true,geo:true,direction:'IN',activeAgent:{lastName:'',firstName:'',role:''},controllerPhoto:null,kioskPin:'1234',pinSet:false,autoLock:2,failedAttempts:0,lockoutUntil:0,hideAgentInfo:false,contrast:false,importPriority:'recent',importNoPhoto:false,currentSite:'',expectedList:[],blacklist:[],sites:[],agentProfiles:[],activeProfileId:'',rounds:[],falseAttempts:[],proofs:{},employees:[],companies:[],gateLogs:[]};
+const DEFAULTS={language:'fr',theme:'nuit',sound:true,vibrate:true,geo:true,direction:'IN',activeAgent:{lastName:'',firstName:'',role:''},controllerPhoto:null,kioskPin:'',kioskPinHash:null,pinSet:false,whatsapp:'',recoveryHash:null,recoveryFailedAttempts:0,recoveryLockoutUntil:0,autoLock:2,failedAttempts:0,lockoutUntil:0,hideAgentInfo:false,contrast:false,importPriority:'recent',importNoPhoto:false,currentSite:'',expectedList:[],blacklist:[],sites:[],agentProfiles:[],activeProfileId:'',rounds:[],falseAttempts:[],proofs:{},employees:[],companies:[],gateLogs:[]};
 let state=loadState();
 let storageMode='local',storageWarned=false;
 function loadState(){try{const raw=localStorage.getItem(KEY);if(raw)return Object.assign({},DEFAULTS,JSON.parse(raw));}catch(_){}return JSON.parse(JSON.stringify(DEFAULTS));}
@@ -371,17 +425,17 @@ kiosk_enabled:'Mode kiosque activé',kiosk_disabled:'Mode kiosque désactivé',
 round_added:'Ronde ajoutée.',round_done:'Ronde marquée comme faite.',round_due:'Ronde prévue : {n}',
 profile_added:'Profil ajouté.',profile_deleted:'Profil supprimé.',profile_required:'Nom et PIN (4 chiffres) requis.',
 lists_saved:'Listes enregistrées.',sites_updated:'Sites mis à jour.',
-bck_done:'Sauvegarde complète exportée.',bck_bad:'Fichier .bck invalide.',sec_done:'Journal chiffré exporté.',sec_bad:'Import chiffré impossible (mot de passe ou fichier invalide).',sec_password:'Mot de passe de chiffrement',
+backup_security:'Les PIN, empreintes de sécurité et codes de récupération ne sont pas inclus dans cette sauvegarde.',bck_done:'Sauvegarde complète exportée.',bck_bad:'Fichier .bck invalide.',sec_done:'Journal chiffré exporté.',sec_bad:'Import chiffré impossible (mot de passe ou fichier invalide).',sec_password:'Mot de passe de chiffrement',
 transfer_done:'Transfert importé.',transfer_bad:'Transfert invalide.',transfer_qr_title:'Transfert du journal',transfer_exported:'Transfert exporté.',qr_unavailable:'Code QR indisponible (données trop volumineuses).',
 renew_empty:'Aucun badge à renouveler.',no_data:'Aucune donnée.',
 false_info:'Tentatives enregistrées : {n}',geo_empty:'Aucun contrôle géolocalisé.',geo_distance:'Distance : {d} km',site_all:'Tous les sites',import_ignored:'ignorés',
-pref_no_photo:'Importer sans photos (économie mémoire)',backup_purge:'Sauvegarder puis effacer',purge_confirm:'Sauvegarde exportée. Effacer les données locales (profils, journal, photos) ?',purge_done:'Données locales effacées. La sauvegarde .bck est disponible.',storage_used:'Stockage utilisé : {n} Mo',storage_full:'Stockage presque plein. Faites une sauvegarde .bck puis effacez les anciens mouvements.',
+pref_no_photo:'Importer sans photos (économie mémoire)',backup_purge:'Sauvegarder puis effacer',purge_confirm:'Sauvegarde exportée. Effacer les badges, le journal et les photos ? Les accès des contrôleurs sont conservés.',purge_done:'Badges, journal et photos effacés. La sauvegarde .bck est disponible.',storage_used:'Stockage utilisé : {n} Mo',storage_full:'Stockage presque plein. Faites une sauvegarde .bck puis effacez les anciens mouvements.',
 profile_title:'Mon profil',close:'Fermer',set_agent:'Agent contrôleur',set_agent_sub:'Votre identité signe chaque contrôle enregistré.',set_last:'Nom *',set_last_ph:'Ex. ASSI',set_first:'Prénom(s) *',set_first_ph:'Ex. Kacou Martial',set_role:'Fonction / Poste',set_role_ph:'Ex. Agent de sécurité',set_save:'Enregistrer l’agent',set_photo:'📷 Photo du contrôleur',set_lock:'🔒 Verrouiller',
 pref:'Préférences',pref_sound:'Notification sonore du verdict',pref_vibrate:'Vibration du verdict',pref_geo:'Géolocalisation des contrôles',pref_theme:'Thème clair (haute luminosité)',pref_lang:'Langue',pref_autolock:'Verrouillage automatique',pref_change_pin:'Changer le code PIN',
 autolock_1:'1 minute',autolock_2:'2 minutes',autolock_5:'5 minutes',autolock_10:'10 minutes',autolock_never:'Jamais',
 data_title:'Données de la société',data_sub:'Importez le dossier .bdep exporté depuis BadgeMine Pro pour retrouver tous les badges (photos, matricules, validités).',data_import:'📂 Importer un dossier .bdep',
 about:'À propos',update_check:'Vérifier les mises à jour',update_ok:'Application à jour.',update_new:'Nouvelle version {v} disponible.',update_offline:'Hors connexion ou serveur de mise à jour injoignable.',about_text:'<strong>BadgeMine Contrôle</strong> — application de contrôle des badges BadgeMine Pro.<br/><br/><strong>Développeur :</strong> ASSI Kacou Martial<br/>Concepteur & développeur BadgeMine Pro & Contrôle<br/>Email : kacoumartialassi@gmail.com<br/>LinkedIn : <a href="https://www.linkedin.com/search/results/all/?keywords=Kacou%20Martial%20Assi" target="_blank" style="color:var(--gold)">Kacou Martial Assi</a><br/><br/><strong>Les deux applications :</strong> BadgeMine Pro crée les badges ; BadgeMine Contrôle les scanne, les vérifie et les journalise. Même sceau de sécurité BMVERIFY1 et import des dossiers .bdep.<br/>Fonctionne hors connexion.',
-lock_title:'Application verrouillée',lock_sub:'Saisissez votre code PIN à 4 chiffres',lock_bad:'Code PIN incorrect',
+lock_title:'Application verrouillée',lock_sub:'Saisissez votre code PIN à 4 chiffres',lock_loading:'Chargement de la protection…',lock_bad:'Code PIN incorrect',
 lock_setup_title:'Créez votre code PIN',lock_setup_sub:'Choisissez un code à 4 chiffres pour protéger l’application',lock_confirm_title:'Confirmez votre code PIN',lock_confirm_sub:'Saisissez à nouveau les 4 chiffres',
 lock_change_title:'Changer le code PIN',lock_change_sub:'Saisissez votre code PIN actuel',lock_new_title:'Nouveau code PIN',lock_new_sub:'Choisissez vos 4 nouveaux chiffres',lock_new_confirm_sub:'Confirmez vos 4 nouveaux chiffres',
 lock_mismatch:'Les codes ne correspondent pas. Recommencé.',lock_locked_out:'Trop d’essais. Réessayez dans {s} s.',
@@ -389,6 +443,11 @@ pin_set_done:'Code PIN créé. Application protégée.',pin_changed:'Code PIN mo
 agent_saved:'Agent enregistré.',photo_ok:'Photo du contrôleur enregistrée.',backup_ok:'Dossier importé : {n} badge(s) chargé(s).',backup_bad:'Fichier invalide. Choisissez un dossier .bdep de BadgeMine Pro.',
 csv_done:'Journal des mouvements exporté.',csv_cleared:'Journal effacé.',
 camera_error:'Impossible d’ouvrir la caméra',camera_permission:'Autorisez l’accès à la caméra dans la fenêtre Android, puis appuyez de nouveau sur « Scanner un badge ».',
+forgot_pin:'Mot de passe oublié ?',change_whatsapp:'Changer le numéro WhatsApp',configure_recovery:'Configurer la récupération WhatsApp',
+whatsapp_label:'Numéro WhatsApp avec indicatif du pays',whatsapp_ph:'Ex. +225 07 07 07 07 07',whatsapp_invalid:'Numéro invalide. Utilisez le format international, ex. +225 07 07 07 07 07.',whatsapp_saved:'Numéro WhatsApp enregistré.',whatsapp_current:'Numéro actuellement enregistré : {n}',whatsapp_change_note:'Le changement exige votre PIN actuel. Un nouveau code de récupération sera à conserver dans le nouveau WhatsApp.',
+recovery_title:'Mot de passe oublié',recovery_sub:'Saisissez le code à usage unique que vous avez conservé dans WhatsApp.',recovery_label:'Code de récupération',recovery_validate:'Valider le code',recovery_invalid:'Code de récupération incorrect.',recovery_unavailable:'Aucun code de récupération n’est configuré. Déverrouillez l’application avec votre PIN puis configurez la récupération WhatsApp.',recovery_attempts:'Trop d’essais. Réessayez dans {s} s.',recovery_open_wa:'Ouvrir WhatsApp',recovery_code_sub:'Copiez ce code ou envoyez-le par WhatsApp au numéro enregistré. Pour votre sécurité, il ne sera plus affiché après validation.',recovery_copy:'Copier le code',recovery_saved:'J’ai copié ou envoyé ce code dans WhatsApp',recovery_finish:'Terminer l’enregistrement',recovery_code_title:'Conservez votre code de récupération',recovery_issued_sub:'Votre nouveau PIN est enregistré. Créez un nouveau code de récupération à usage unique.',recovery_rotated:'Nouveau code de récupération créé. Conservez-le dans WhatsApp.',recovery_validated:'Code validé. Choisissez votre nouveau code PIN.',recovery_code_required:'Saisissez le code de récupération.',recovery_saved_required:'Confirmez que vous avez copié ou envoyé le code dans WhatsApp.',recovery_code_copied:'Code copié.',recovery_wa_open:'WhatsApp ouvert. Envoyez le message pour conserver le code.',
+account_setup_title:'Configuration WhatsApp',account_setup_sub:'Enregistrez votre numéro avec l’indicatif du pays pour récupérer votre PIN si nécessaire.',account_change_title:'Changer le numéro WhatsApp',account_change_sub:'Le nouveau numéro recevra le prochain code de récupération.',account_recovery_title:'Configurer la récupération WhatsApp',account_recovery_sub:'Créez un code à usage unique à conserver dans WhatsApp.',account_generate:'Générer le code de récupération',account_finish:'Terminer',
+pin_crypto_bad:'La cryptographie n’est pas disponible sur cet appareil.',
 reason_valid:'Badge valide',reason_expiring:'Expire bientôt',reason_expired:'Badge expiré',reason_archived:'Badge désactivé',reason_forged:'Falsification détectée',reason_signature:'Signature invalide',reason_no_profile:'Profil absent',reason_invalid_link:'Lien invalide',reason_unknown:'QR non reconnu'
 },
 en:{
@@ -415,17 +474,17 @@ kiosk_enabled:'Kiosk mode on',kiosk_disabled:'Kiosk mode off',
 round_added:'Round added.',round_done:'Round marked as done.',round_due:'Scheduled round: {n}',
 profile_added:'Profile added.',profile_deleted:'Profile deleted.',profile_required:'Name and PIN (4 digits) required.',
 lists_saved:'Lists saved.',sites_updated:'Sites updated.',
-bck_done:'Full backup exported.',bck_bad:'Invalid .bck file.',sec_done:'Encrypted journal exported.',sec_bad:'Encrypted import failed (wrong password or invalid file).',sec_password:'Encryption password',
+backup_security:'PINs, security hashes and recovery codes are not included in this backup.',bck_done:'Full backup exported.',bck_bad:'Invalid .bck file.',sec_done:'Encrypted journal exported.',sec_bad:'Encrypted import failed (wrong password or invalid file).',sec_password:'Encryption password',
 transfer_done:'Transfer imported.',transfer_bad:'Invalid transfer.',transfer_qr_title:'Journal transfer',transfer_exported:'Transfer exported.',qr_unavailable:'QR code unavailable (data too large).',
 renew_empty:'No badge to renew.',no_data:'No data.',
 false_info:'Recorded attempts: {n}',geo_empty:'No geolocated check.',geo_distance:'Distance: {d} km',site_all:'All sites',import_ignored:'ignored',
-pref_no_photo:'Import without photos (saves memory)',backup_purge:'Back up then erase',purge_confirm:'Backup exported. Erase local data (profiles, journal, photos)?',purge_done:'Local data erased. The .bck backup is available.',storage_used:'Storage used: {n} MB',storage_full:'Storage almost full. Back up .bck then erase old movements.',
+pref_no_photo:'Import without photos (saves memory)',backup_purge:'Back up then erase',purge_confirm:'Backup exported. Erase badges, journal and photos? Controller access is preserved.',purge_done:'Badges, journal and photos erased. The .bck backup is available.',storage_used:'Storage used: {n} MB',storage_full:'Storage almost full. Back up .bck then erase old movements.',
 profile_title:'My profile',close:'Close',set_agent:'Control officer',set_agent_sub:'Your identity signs each recorded check.',set_last:'Last name *',set_last_ph:'E.g. SMITH',set_first:'First name(s) *',set_first_ph:'E.g. John Michael',set_role:'Role / Position',set_role_ph:'E.g. Security officer',set_save:'Save officer',set_photo:'📷 Officer photo',set_lock:'🔒 Lock',
 pref:'Preferences',pref_sound:'Sound notification of verdict',pref_vibrate:'Vibration of verdict',pref_geo:'Geolocation of checks',pref_theme:'Light theme (high brightness)',pref_lang:'Language',pref_autolock:'Automatic lock',pref_change_pin:'Change PIN code',
 autolock_1:'1 minute',autolock_2:'2 minutes',autolock_5:'5 minutes',autolock_10:'10 minutes',autolock_never:'Never',
 data_title:'Company data',data_sub:'Import the .bdep dossier exported from BadgeMine Pro to restore all badges (photos, IDs, validities).',data_import:'📂 Import a .bdep dossier',
 about:'About',update_check:'Check for updates',update_ok:'Application up to date.',update_new:'New version {v} available.',update_offline:'Offline or update server unreachable.',about_text:'<strong>BadgeMine Contrôle</strong> — security badge control app for BadgeMine Pro badges.<br/><br/><strong>Developer:</strong> ASSI Kacou Martial<br/>Designer & developer BadgeMine Pro & Contrôle<br/>Email: kacoumartialassi@gmail.com<br/>LinkedIn: <a href="https://www.linkedin.com/search/results/all/?keywords=Kacou%20Martial%20Assi" target="_blank" style="color:var(--gold)">Kacou Martial Assi</a><br/><br/><strong>The two apps:</strong> BadgeMine Pro creates the badges; BadgeMine Contrôle scans, verifies and logs them. Same BMVERIFY1 security seal and .bdep dossier import.<br/>Works offline.',
-lock_title:'Application locked',lock_sub:'Enter your 4-digit PIN code',lock_bad:'Incorrect PIN code',
+lock_title:'Application locked',lock_sub:'Enter your 4-digit PIN code',lock_loading:'Loading protection…',lock_bad:'Incorrect PIN code',
 lock_setup_title:'Create your PIN code',lock_setup_sub:'Choose a 4-digit code to protect the app',lock_confirm_title:'Confirm your PIN code',lock_confirm_sub:'Enter the 4 digits again',
 lock_change_title:'Change PIN code',lock_change_sub:'Enter your current PIN code',lock_new_title:'New PIN code',lock_new_sub:'Choose your 4 new digits',lock_new_confirm_sub:'Confirm your 4 new digits',
 lock_mismatch:'Codes do not match. Try again.',lock_locked_out:'Too many attempts. Try again in {s} s.',
@@ -433,6 +492,11 @@ pin_set_done:'PIN code created. App protected.',pin_changed:'PIN code changed.',
 agent_saved:'Officer saved.',photo_ok:'Officer photo saved.',backup_ok:'Dossier imported: {n} badge(s) loaded.',backup_bad:'Invalid file. Choose a BadgeMine Pro .bdep dossier.',
 csv_done:'Movement log exported.',csv_cleared:'Log cleared.',
 camera_error:'Cannot open the camera',camera_permission:'Allow camera access in the Android dialog, then tap “Scan a badge” again.',
+forgot_pin:'Forgot PIN?',change_whatsapp:'Change WhatsApp number',configure_recovery:'Set up WhatsApp recovery',
+whatsapp_label:'WhatsApp number with country code',whatsapp_ph:'E.g. +225 07 07 07 07 07',whatsapp_invalid:'Invalid number. Use international format, e.g. +225 07 07 07 07 07.',whatsapp_saved:'WhatsApp number saved.',whatsapp_current:'Currently registered number: {n}',whatsapp_change_note:'Changing the number requires your current PIN. Save the new recovery code in the new WhatsApp.',
+recovery_title:'Forgot PIN',recovery_sub:'Enter the one-time code you saved in WhatsApp.',recovery_label:'Recovery code',recovery_validate:'Validate code',recovery_invalid:'Incorrect recovery code.',recovery_unavailable:'No recovery code is configured. Unlock the app with your PIN, then set up WhatsApp recovery.',recovery_attempts:'Too many attempts. Try again in {s} s.',recovery_open_wa:'Open WhatsApp',recovery_code_sub:'Copy this code or send it by WhatsApp to the registered number. For security, it will not be shown again after validation.',recovery_copy:'Copy code',recovery_saved:'I copied or sent this code in WhatsApp',recovery_finish:'Finish setup',recovery_code_title:'Save your recovery code',recovery_issued_sub:'Your new PIN is saved. Create a new one-time recovery code.',recovery_rotated:'New recovery code created. Save it in WhatsApp.',recovery_validated:'Code validated. Choose your new PIN.',recovery_code_required:'Enter the recovery code.',recovery_saved_required:'Confirm that you copied or sent the code in WhatsApp.',recovery_code_copied:'Code copied.',recovery_wa_open:'WhatsApp opened. Send the message to save the code.',
+account_setup_title:'WhatsApp setup',account_setup_sub:'Register your number with its country code to recover your PIN if needed.',account_change_title:'Change WhatsApp number',account_change_sub:'The new number will receive the next recovery code.',account_recovery_title:'Set up WhatsApp recovery',account_recovery_sub:'Create a one-time code to save in WhatsApp.',account_generate:'Generate recovery code',account_finish:'Finish',
+pin_crypto_bad:'Cryptography is not available on this device.',
 reason_valid:'Valid badge',reason_expiring:'Expires soon',reason_expired:'Expired badge',reason_archived:'Deactivated badge',reason_forged:'Forgery detected',reason_signature:'Invalid signature',reason_no_profile:'Profile absent',reason_invalid_link:'Invalid link',reason_unknown:'Unrecognized QR'
 }};
 function t(k){const l=state.language||'fr';return (I18N[l]&&I18N[l][k])||I18N.fr[k]||k;}
@@ -565,9 +629,16 @@ function recordMovement(res){
   saveState();
 }
 let lastScanRaw='',lastScanTime=0;
-function directionWarning(mat){
-  if(!mat)return null;
-  const last=state.gateLogs.find(g=>g.matricule===mat);
+function directionWarning(mat,badge,site){
+  const m=String(mat||'').trim().toUpperCase(),b=String(badge||'').trim().toUpperCase();
+  if(!m&&!b)return null;
+  const last=state.gateLogs.find(g=>{
+    if(g.verdict!=='ALLOW')return false;
+    const gm=String(g.matricule||'').trim().toUpperCase(),gb=String(g.badge||'').trim().toUpperCase();
+    const same=(m&&(gm===m||gb===m))||(b&&(gm===b||gb===b));
+    if(!same)return false;
+    return !site||!g.site||g.site===site;
+  });
   if(!last)return null;
   if(last.direction===state.direction)return state.direction==='IN'?'already_in':'already_out';
   return null;
@@ -589,7 +660,7 @@ function handleToken(raw){
     res.repeated=state.falseAttempts.filter(a=>a.mat===fpKey).length>=2;
     saveState();
   }
-  res.warning=directionWarning(mat);
+  res.warning=directionWarning(mat,(res.employee&&res.employee.badgeNumber)||(res.payload&&res.payload.bd)||'',res.site||'');
   renderVerdict(res);recordMovement(res);renderMovements();renderSiteSelects();renderBadges();kioskReset();
 }
 function manualCheck(){const v=$('manualMat').value.trim();if(!v){toast(t('manual_ph'),'info');return;}handleToken(v);$('manualMat').value='';}
@@ -646,6 +717,8 @@ function renderSettings(){
   $('swVibrate').classList.toggle('on',state.vibrate!==false);
   $('swTheme').classList.toggle('on',state.theme==='jour');
   const hidden=state.hideAgentInfo===true&&!agentRevealed;
+  const authTarget=currentAuthTarget(),whatsapp=whatsappFor(authTarget);
+  $('whatsappSettings').textContent=whatsapp?t('whatsapp_current').replace('{n}',whatsapp)+' — '+t('whatsapp_change_note'):t('account_setup_sub');
   $('dataInfo').textContent=state.employees.length+' • '+state.companies.length+' • '+t('storage_used').replace('{n}',(storageSize()/1048576).toFixed(2));
   if(storageSize()>4*1048576&&!storageWarned){storageWarned=true;toast(t('storage_full'),'error');}
   $('hdrAgent').textContent=hidden?t('agent_hidden'):agentLabel().trim();
@@ -682,65 +755,229 @@ function importBackup(event){const f=event.target.files&&event.target.files[0];e
   toast(t('backup_merged').replace('{a}',added).replace('{m}',updated),'success');
 }catch(_){toast(t('backup_bad'),'error');}};r.readAsText(f);}
 
-/* ---- protection PIN façon téléphone ---- */
+/* ---- protection PIN, WhatsApp et récupération hors ligne ---- */
 let pinCtx=null;
 let lastActivity=Date.now();
+const PIN_ITERATIONS=120000;
 function lockoutRemaining(){return Math.max(0,Math.ceil((state.lockoutUntil-Date.now())/1000));}
-function openPinPad(mode){pinCtx={mode:mode,step:0,value:'',first:''};$('lockOverlay').classList.add('show');updatePinPad();}
+function currentAuthTarget(){return currentProfile()||state;}
+function startupPinMode(){const target=currentAuthTarget();if(!state.pinSet)return'setup';if(!pinRecord(target)&&!legacyPin(target)&&!recoveryRecord(target))return'setup';return'lock';}
+function pinRecord(target){
+  const own=target===state?state.kioskPinHash:target.pinHash;
+  if(own)return own;
+  if(target!==state&&target.pin)return null;
+  return target!==state?state.kioskPinHash||null:null;
+}
+function legacyPin(target){
+  const own=target===state?state.kioskPin:target.pin;
+  if(own!=null&&own!=='')return String(own);
+  if(target!==state&&!state.kioskPinHash&&state.kioskPin)return String(state.kioskPin);
+  return '';
+}
+function recoveryRecord(target){
+  const own=target===state?state.recoveryHash:target.recoveryHash;
+  if(own)return own;
+  if(target!==state&&(target.pinHash||target.pin))return null;
+  return target!==state?state.recoveryHash||null:null;
+}
+function whatsappFor(target){return (target===state?state.whatsapp:target.whatsapp)||(target!==state?state.whatsapp:'')||'';}
+function normalizeWhatsapp(v){let x=String(v||'').trim().replace(/[\s().-]/g,'');if(x&&!x.startsWith('+'))x='+'+x;return /^\+[1-9]\d{7,14}$/.test(x)?x:'';}
+function whatsappDigits(v){return String(v||'').replace(/\D/g,'');}
+/* Compatibility pour les anciennes versions : renvoie le PIN legacy seulement s'il existe. */
+function currentPin(){return legacyPin(currentAuthTarget());}
+function authB64(bytes){let s='';const b=new Uint8Array(bytes);for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s);}
+function authUnB64(value){const s=atob(String(value||'')),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
+async function hashSecret(secret,salt,iterations){
+  if(!window.crypto||!crypto.subtle||!crypto.getRandomValues)throw new Error('crypto_unavailable');
+  const saltBytes=salt?authUnB64(salt):crypto.getRandomValues(new Uint8Array(16));
+  const rounds=Math.max(10000,Math.min(1000000,parseInt(iterations,10)||PIN_ITERATIONS));
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(secret)),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:saltBytes,iterations:rounds,hash:'SHA-256'},key,256);
+  return{v:1,salt:authB64(saltBytes),hash:authB64(new Uint8Array(bits)),iterations:rounds};
+}
+async function verifySecret(secret,record){
+  if(!record||!record.salt||!record.hash)return false;
+  const candidate=await hashSecret(secret,record.salt,record.iterations);
+  return candidate.hash===record.hash;
+}
+async function setPin(target,pin){
+  const rec=await hashSecret(String(pin),null,PIN_ITERATIONS);
+  if(target===state){state.kioskPinHash=rec;delete state.kioskPin;}else{target.pinHash=rec;delete target.pin;}
+}
+async function verifyPin(target,pin){
+  const rec=pinRecord(target);
+  if(rec)return verifySecret(String(pin),rec);
+  const legacy=legacyPin(target);
+  if(legacy&&String(pin)===legacy){await setPin(target,String(pin));return true;}
+  return false;
+}
+function generateRecoveryCode(){
+  if(!window.crypto||!crypto.getRandomValues)throw new Error('crypto_unavailable');
+  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=crypto.getRandomValues(new Uint8Array(8));let raw='';
+  for(const b of bytes)raw+=alphabet[b%alphabet.length];
+  return'BM-'+raw.slice(0,4)+'-'+raw.slice(4);
+}
+function normalizeRecoveryCode(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+async function setRecovery(target,code){const rec=await hashSecret(normalizeRecoveryCode(code),null,PIN_ITERATIONS);if(target===state)state.recoveryHash=rec;else target.recoveryHash=rec;}
+function clearPinFailure(){state.failedAttempts=0;state.lockoutUntil=0;}
+function openPinPad(mode){pinCtx={mode:mode,step:0,value:'',first:'',busy:false};$('lockOverlay').classList.add('show');updatePinPad();}
 function closePinPad(){$('lockOverlay').classList.remove('show');pinCtx=null;$('pinMsg').textContent='';}
-function lockApp(){stopCamera();openPinPad('lock');}
+function cancelPinPad(){if(!pinCtx)return;if(['change','whatsapp','recoverySetup'].includes(pinCtx.mode))closePinPad();}
+function lockApp(){stopCamera();openPinPad(startupPinMode());}
 function updatePinPad(){
   const c=pinCtx;if(!c)return;
   let title='',sub='';
-  if(c.mode==='lock'){title=t('lock_title');sub=t('lock_sub');}
+  if(c.mode==='loading'){title=t('lock_title');sub=t('lock_loading');}
+  else if(c.mode==='lock'){title=t('lock_title');sub=t('lock_sub');}
   else if(c.mode==='setup'){title=c.step===0?t('lock_setup_title'):t('lock_confirm_title');sub=c.step===0?t('lock_setup_sub'):t('lock_confirm_sub');}
-  else{title=t('lock_change_title');sub=c.step===0?t('lock_change_sub'):c.step===1?t('lock_new_title'):t('lock_new_confirm_sub');}
+  else if(c.mode==='change'){title=t('lock_change_title');sub=c.step===0?t('lock_change_sub'):c.step===1?t('lock_new_title'):t('lock_new_confirm_sub');}
+  else if(c.mode==='recover'){title=c.step===0?t('lock_new_title'):t('lock_confirm_title');sub=c.step===0?t('lock_new_sub'):t('lock_confirm_sub');}
+  else if(c.mode==='whatsapp'){title=t('change_whatsapp');sub=t('lock_change_sub');}
+  else if(c.mode==='recoverySetup'){title=t('configure_recovery');sub=t('lock_change_sub');}
   $('pinTitle').textContent=title;$('pinSub').textContent=sub;
+  $('forgotPinBtn').style.display=c.mode==='lock'?'inline-block':'none';
+  $('pinCancelBtn').style.display=['change','whatsapp','recoverySetup'].includes(c.mode)?'inline-block':'none';
+  if(c.mode==='loading')document.querySelectorAll('#keypad button[data-k]').forEach(b=>b.disabled=true);
   renderDots();updatePinMsg();
 }
 function renderDots(){const n=pinCtx?pinCtx.value.length:0;document.querySelectorAll('#pinDots i').forEach((d,i)=>d.classList.toggle('filled',i<n));}
 function updatePinMsg(){
-  const rem=lockoutRemaining();
-  const msg=$('pinMsg');
-  if(rem>0){msg.textContent=t('lock_locked_out').replace('{s}',rem);}
-  document.querySelectorAll('#keypad button[data-k]').forEach(b=>b.disabled=rem>0);
+  const c=pinCtx;if(!c)return;
+  const rem=lockoutRemaining(),msg=$('pinMsg');
+  if(rem>0)msg.textContent=t('lock_locked_out').replace('{s}',rem);
+  document.querySelectorAll('#keypad button[data-k]').forEach(b=>b.disabled=rem>0||c.busy||c.mode==='loading');
 }
 function pinPress(k){
-  if(!pinCtx)return;
+  if(!pinCtx||pinCtx.busy||pinCtx.mode==='loading')return;
+  lastActivity=Date.now();
   if(lockoutRemaining()>0){updatePinMsg();return;}
   if(k==='del'){pinCtx.value=pinCtx.value.slice(0,-1);renderDots();return;}
   if(pinCtx.value.length>=4)return;
-  pinCtx.value+=k;renderDots();
+  $('pinMsg').textContent='';pinCtx.value+=k;renderDots();
   if(pinCtx.value.length===4)setTimeout(pinSubmit,180);
 }
 function pinShake(){$('lockBox').classList.remove('shake');void $('lockBox').offsetWidth;$('lockBox').classList.add('shake');}
-function pinSubmit(){
-  const c=pinCtx;if(!c)return;const v=c.value;
-  if(c.mode==='lock'){
-    if(v===currentPin()){state.failedAttempts=0;state.lockoutUntil=0;saveState();closePinPad();lastActivity=Date.now();}
-    else{
-      state.failedAttempts=(state.failedAttempts||0)+1;
-      if(state.failedAttempts>=5){state.lockoutUntil=Date.now()+30000;state.failedAttempts=0;}
-      saveState();c.value='';renderDots();pinShake();updatePinMsg();
-      if(lockoutRemaining()<=0)$('pinMsg').textContent=t('lock_bad');
+function pinError(c,key){if(pinCtx===c){c.value='';renderDots();pinShake();$('pinMsg').textContent=t(key);}}
+async function pinSubmit(){
+  const c=pinCtx;if(!c||c.busy)return;const v=c.value;c.busy=true;updatePinMsg();
+  try{
+    if(c.mode==='lock'){
+      const ok=await verifyPin(currentAuthTarget(),v);
+      if(ok){clearPinFailure();saveState();closePinPad();lastActivity=Date.now();}
+      else{
+        state.failedAttempts=(state.failedAttempts||0)+1;
+        if(state.failedAttempts>=5){state.lockoutUntil=Date.now()+30000;state.failedAttempts=0;}
+        saveState();pinError(c,lockoutRemaining()>0?'lock_locked_out':'lock_bad');
+        if(lockoutRemaining()>0)$('pinMsg').textContent=t('lock_locked_out').replace('{s}',lockoutRemaining());
+      }
+    }else if(c.mode==='setup'){
+      if(c.step===0){c.first=v;c.step=1;c.value='';updatePinPad();}
+      else if(v===c.first){await setPin(currentAuthTarget(),v);state.pinSet=true;clearPinFailure();saveState();openAccount('setup');}
+      else{c.step=0;c.value='';c.first='';updatePinPad();pinShake();$('pinMsg').textContent=t('lock_mismatch');}
+    }else if(c.mode==='change'){
+      if(c.step===0){
+        const ok=await verifyPin(currentAuthTarget(),v);
+        if(ok){c.step=1;c.value='';updatePinPad();}else pinError(c,'pin_current_bad');
+      }else if(c.step===1){c.first=v;c.step=2;c.value='';updatePinPad();}
+      else if(v===c.first){await setPin(currentAuthTarget(),v);saveState();closePinPad();toast(t('pin_changed'),'success');}
+      else{c.step=1;c.value='';c.first='';updatePinPad();pinShake();$('pinMsg').textContent=t('lock_mismatch');}
+    }else if(c.mode==='recover'){
+      if(c.step===0){c.first=v;c.step=1;c.value='';updatePinPad();}
+      else if(v===c.first){await setPin(currentAuthTarget(),v);state.pinSet=true;clearPinFailure();saveState();closePinPad();openAccount('issued');toast(t('recovery_validated'),'success');}
+      else{c.step=0;c.value='';c.first='';updatePinPad();pinShake();$('pinMsg').textContent=t('lock_mismatch');}
+    }else if(c.mode==='whatsapp'||c.mode==='recoverySetup'){
+      const ok=await verifyPin(currentAuthTarget(),v);
+      if(ok){const mode=c.mode;closePinPad();openAccount(mode==='whatsapp'?'change':'setupRecovery');}
+      else pinError(c,'pin_current_bad');
     }
-  }else if(c.mode==='setup'){
-    if(c.step===0){c.first=v;c.step=1;c.value='';updatePinPad();}
-    else if(v===c.first){state.kioskPin=v;state.pinSet=true;state.failedAttempts=0;state.lockoutUntil=0;saveState();closePinPad();toast(t('pin_set_done'),'success');}
-    else{c.step=0;c.value='';c.first='';updatePinPad();pinShake();$('pinMsg').textContent=t('lock_mismatch');}
-  }else if(c.mode==='change'){
-    if(c.step===0){
-      if(v===currentPin()){c.step=1;c.value='';updatePinPad();}
-      else{c.value='';renderDots();pinShake();$('pinMsg').textContent=t('pin_current_bad');}
-    }else if(c.step===1){c.first=v;c.step=2;c.value='';updatePinPad();}
-    else if(v===c.first){const pf=currentProfile();if(pf){pf.pin=v;}else{state.kioskPin=v;}saveState();closePinPad();toast(t('pin_changed'),'success');}
-    else{c.step=1;c.value='';c.first='';updatePinPad();pinShake();$('pinMsg').textContent=t('lock_mismatch');}
-  }
+  }catch(_){if(pinCtx===c)$('pinMsg').textContent=t('pin_crypto_bad');}
+  finally{if(pinCtx===c){c.busy=false;updatePinMsg();}}
 }
+
+let accountCtx=null,recoveryCtx=null;
+function openAccount(mode){
+  const target=currentAuthTarget(),current=whatsappFor(target);
+  accountCtx={mode:mode,target:target,step:'form',whatsapp:current,code:'',busy:false};
+  if(mode==='issued'){accountCtx.step='code';accountCtx.code=generateRecoveryCode();}
+  $('accountOverlay').classList.add('show');renderAccount();
+}
+function closeAccount(){
+  const c=accountCtx;$('accountOverlay').classList.remove('show');accountCtx=null;
+  if(c&&c.mode==='setup'&&pinCtx){closePinPad();switchTab('reglages');toast(t('account_setup_sub'),'info');}
+}
+function renderAccount(){
+  const c=accountCtx;if(!c)return;
+  const form=c.step==='form',issued=c.mode==='issued';
+  const titles={setup:t('account_setup_title'),change:t('account_change_title'),setupRecovery:t('account_recovery_title'),issued:t('recovery_code_title')};
+  const subs={setup:t('account_setup_sub'),change:t('account_change_sub')+' '+t('whatsapp_change_note'),setupRecovery:t('account_recovery_sub'),issued:t('recovery_issued_sub')};
+  $('accountTitle').textContent=titles[c.mode]||titles.setup;$('accountSub').textContent=subs[c.mode]||subs.setup;
+  $('accountForm').style.display=form?'block':'none';$('recoveryCodeBox').style.display=form?'none':'block';
+  $('whatsappInput').value=c.whatsapp||'';$('accountCurrent').textContent=c.whatsapp?t('whatsapp_current').replace('{n}',c.whatsapp):'';
+  $('recoveryCodeText').textContent=c.code||'';$('recoverySaved').checked=false;$('accountMsg').textContent='';
+  $('accountPrimary').textContent=form?t('account_generate'):t('account_finish');
+}
+async function accountPrimary(){
+  const c=accountCtx;if(!c||c.busy)return;c.busy=true;
+  try{
+    if(c.step==='form'){
+      const number=normalizeWhatsapp($('whatsappInput').value);
+      if(!number){$('accountMsg').textContent=t('whatsapp_invalid');return;}
+      c.whatsapp=number;c.code=generateRecoveryCode();c.step='code';renderAccount();return;
+    }
+    if(!$('recoverySaved').checked){$('accountMsg').textContent=t('recovery_saved_required');return;}
+    const number=normalizeWhatsapp(c.whatsapp);if(!number){$('accountMsg').textContent=t('whatsapp_invalid');return;}
+    await setRecovery(c.target,c.code);
+    if(c.target===state)state.whatsapp=number;else c.target.whatsapp=number;
+    if(c.mode==='setup')state.pinSet=true;
+    saveState();closePinPad();$('accountOverlay').classList.remove('show');accountCtx=null;renderSettings();toast(t('whatsapp_saved'),'success');
+  }catch(_){$('accountMsg').textContent=t('pin_crypto_bad');}
+  finally{if(accountCtx===c)c.busy=false;}
+}
+async function copyRecoveryCode(){
+  const code=accountCtx&&accountCtx.code;if(!code)return;
+  try{await navigator.clipboard.writeText(code);toast(t('recovery_code_copied'),'success');}
+  catch(_){const ta=document.createElement('textarea');ta.value=code;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(t('recovery_code_copied'),'success');}catch(__){toast(code,'info');}ta.remove();}
+}
+function openAccountWhatsApp(){
+  const c=accountCtx;if(!c||!c.code)return;const number=normalizeWhatsapp(c.whatsapp);if(!number){$('accountMsg').textContent=t('whatsapp_invalid');return;}
+  const message='BadgeMine Contrôle — code de récupération : '+c.code;
+  window.open('https://wa.me/'+whatsappDigits(number)+'?text='+encodeURIComponent(message),'_blank');toast(t('recovery_wa_open'),'info');
+}
+function openRecovery(){
+  const target=currentAuthTarget();if(!recoveryRecord(target)){toast(t('recovery_unavailable'),'error');return;}
+  recoveryCtx={target:target,failed:state.recoveryFailedAttempts||0,lockoutUntil:state.recoveryLockoutUntil||0,busy:false};
+  $('recoveryWhatsapp').textContent=t('whatsapp_current').replace('{n}',whatsappFor(target)||t('no_data'));
+  $('recoveryCodeInput').value='';$('recoveryMsg').textContent='';$('recoveryOverlay').classList.add('show');
+}
+function closeRecovery(){$('recoveryOverlay').classList.remove('show');recoveryCtx=null;}
+function recoveryRemaining(){return recoveryCtx?Math.max(0,Math.ceil((recoveryCtx.lockoutUntil-Date.now())/1000)):0;}
+async function validateRecovery(){
+  const c=recoveryCtx;if(!c||c.busy)return;
+  const rem=recoveryRemaining();if(rem>0){$('recoveryMsg').textContent=t('recovery_attempts').replace('{s}',rem);return;}
+  const code=$('recoveryCodeInput').value.trim();if(!code){$('recoveryMsg').textContent=t('recovery_code_required');return;}
+  c.busy=true;
+  try{
+    const ok=await verifySecret(normalizeRecoveryCode(code),recoveryRecord(c.target));
+    if(ok){$('recoveryOverlay').classList.remove('show');recoveryCtx=null;clearPinFailure();state.recoveryFailedAttempts=0;state.recoveryLockoutUntil=0;saveState();openPinPad('recover');toast(t('recovery_validated'),'success');}
+    else{
+      c.failed++;if(c.failed>=5){c.lockoutUntil=Date.now()+30000;c.failed=0;}
+      state.recoveryFailedAttempts=c.failed;state.recoveryLockoutUntil=c.lockoutUntil;saveState();
+      if(c.lockoutUntil>Date.now())$('recoveryMsg').textContent=t('recovery_attempts').replace('{s}',recoveryRemaining());
+      else $('recoveryMsg').textContent=t('recovery_invalid');
+    }
+  }catch(_){$('recoveryMsg').textContent=t('pin_crypto_bad');}
+  finally{if(recoveryCtx===c)c.busy=false;}
+}
+function openRecoveryWhatsApp(){
+  const target=recoveryCtx&&recoveryCtx.target;if(!target)return;const number=normalizeWhatsapp(whatsappFor(target));if(!number)return;
+  const message='BadgeMine Contrôle — demande de code de récupération';
+  window.open('https://wa.me/'+whatsappDigits(number)+'?text='+encodeURIComponent(message),'_blank');
+}
+
 document.querySelectorAll('#keypad button[data-k]').forEach(b=>b.addEventListener('click',()=>pinPress(b.getAttribute('data-k'))));
 setInterval(()=>{
-  if(pinCtx){updatePinMsg();if(pinCtx.mode==='lock'&&lockoutRemaining()<=0&&$('pinMsg').textContent.indexOf('')===0){}}
-  else if(state.autoLock>0&&Date.now()-lastActivity>state.autoLock*60000){lockApp();}
+  if(pinCtx)updatePinMsg();
+  else if(state.autoLock>0&&Date.now()-lastActivity>state.autoLock*60000&&!$('accountOverlay').classList.contains('show')&&!$('recoveryOverlay').classList.contains('show'))lockApp();
 },1000);
 document.addEventListener('pointerdown',()=>{lastActivity=Date.now();getAudio();});
 
@@ -780,8 +1017,7 @@ function captureFrame(){scanFrame();}
 
 /* ---- modules 2.0 ---- */
 let kiosk=false,pendingProof=null;
-function currentProfile(){return state.agentProfiles.find(p=>p.id===state.activeProfileId)||null;}
-function currentPin(){const p=currentProfile();return p?String(p.pin):String(state.kioskPin||'1234');}
+function currentProfile(){return (state.agentProfiles||[]).find(p=>p.id===state.activeProfileId)||null;}
 function currentAgent(){const p=currentProfile();return p?{lastName:p.lastName,firstName:p.firstName,role:p.role||''}:state.activeAgent;}
 function parseLines(v){return String(v||'').split('\n').map(s=>s.trim().toUpperCase()).filter(Boolean);}
 function parseSites(v){return String(v||'').split('\n').map(s=>s.trim()).filter(Boolean);}
@@ -800,9 +1036,32 @@ function changePriority(){state.importPriority=$('setPriority').value;saveState(
 function toggleNoPhoto(){state.importNoPhoto=state.importNoPhoto===true?false:true;saveState();renderSettings();}
 function backupThenPurge(){exportFullBackup();if(!confirm(t('purge_confirm')))return;state.employees=[];state.companies=[];state.gateLogs=[];state.proofs={};state.falseAttempts=[];saveState();renderSettings();renderBadges();renderMovements();toast(t('purge_done'),'success');}
 function renderProfiles(){const sel=$('profileSelect');sel.innerHTML=state.agentProfiles.map(p=>'<option value="'+p.id+'">'+esc(p.lastName+' '+p.firstName)+'</option>').join('');if(state.activeProfileId)sel.value=state.activeProfileId;}
-function selectProfile(){state.activeProfileId=$('profileSelect').value;state.activeAgent=currentAgent();saveState();renderSettings();renderMovements();}
-function addProfile(){const ln=$('profileLast').value.trim().toUpperCase(),fn=$('profileFirst').value.trim(),pin=$('profilePin').value.trim();if(!ln||!/^\d{4}$/.test(pin)){toast(t('profile_required'),'error');return;}const p={id:'p'+Date.now(),lastName:ln,firstName:fn,pin};state.agentProfiles.push(p);state.activeProfileId=p.id;state.activeAgent={lastName:ln,firstName:fn,role:''};$('profileLast').value='';$('profileFirst').value='';$('profilePin').value='';saveState();renderProfiles();renderSettings();toast(t('profile_added'),'success');}
-function deleteProfile(){state.agentProfiles=state.agentProfiles.filter(p=>p.id!==state.activeProfileId);state.activeProfileId='';saveState();renderProfiles();renderSettings();toast(t('profile_deleted'),'success');}
+function selectProfile(){const next=$('profileSelect').value;if(next===state.activeProfileId)return;state.activeProfileId=next;state.activeAgent=currentAgent();saveState();renderSettings();renderMovements();lockApp();}
+function addProfile(){
+  const ln=$('profileLast').value.trim().toUpperCase(),fn=$('profileFirst').value.trim(),pin=$('profilePin').value.trim();
+  if(!ln||!/^\d{4}$/.test(pin)){toast(t('profile_required'),'error');return;}
+  const p={id:'p'+Date.now(),lastName:ln,firstName:fn,role:'',pin:pin};
+  state.agentProfiles.push(p);state.activeProfileId=p.id;state.activeAgent={lastName:ln,firstName:fn,role:''};
+  $('profileLast').value='';$('profileFirst').value='';$('profilePin').value='';renderProfiles();renderSettings();toast(t('profile_added'),'success');
+  (async()=>{try{
+    await setPin(p,pin);
+    if((state.agentProfiles||[]).includes(p)){
+      saveState();renderSettings();
+      if(!recoveryRecord(p))openAccount('setupRecovery');
+    }
+  }catch(_){saveState();toast(t('pin_crypto_bad'),'error');}})();
+}
+function deleteProfile(){
+  const p=currentProfile();if(!p)return;
+  const hasGlobal=!!(state.kioskPinHash||state.kioskPin);
+  state.agentProfiles=state.agentProfiles.filter(x=>x.id!==p.id);state.activeProfileId='';
+  if(!hasGlobal&&state.pinSet){
+    if(p.pinHash)state.kioskPinHash=p.pinHash;if(p.pin)state.kioskPin=p.pin;
+    if(p.recoveryHash)state.recoveryHash=p.recoveryHash;if(p.whatsapp)state.whatsapp=p.whatsapp;
+    if(!state.kioskPinHash&&!state.kioskPin)state.pinSet=false;
+  }
+  saveState();renderProfiles();renderSettings();toast(t('profile_deleted'),'success');
+}
 
 function mergePackage(pkg){let emps=null,comps=[];
   if(pkg&&pkg.format==='BADGEMINE_PRO_BDEP_FINAL'&&Array.isArray(pkg.employees)){emps=pkg.employees;comps=pkg.company?[pkg.company]:[];}
@@ -827,9 +1086,38 @@ function importBackup(event){const files=event.target.files?Array.from(event.tar
     else toast(t('backup_merged').replace('{a}',added).replace('{m}',updated)+(skipped?' ('+skipped+' '+t('import_ignored')+')':''),'success');
   })();}
 function downloadBlob(filename,content,type){const blob=new Blob([content],{type:type||'application/octet-stream'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
-function exportFullBackup(){const payload={format:'BADGEMINE_CONTROLE_BCK_V1',exportedAt:new Date().toISOString(),state:{employees:state.employees,companies:state.companies,gateLogs:state.gateLogs,expectedList:state.expectedList,blacklist:state.blacklist,sites:state.sites,rounds:state.rounds,agentProfiles:state.agentProfiles,activeProfileId:state.activeProfileId,settings:{language:state.language,theme:state.theme,sound:state.sound,vibrate:state.vibrate,geo:state.geo,contrast:state.contrast,hideAgentInfo:state.hideAgentInfo,currentSite:state.currentSite,importPriority:state.importPriority}}};
-  downloadBlob('BadgeMine-Sauvegarde.bck',JSON.stringify(payload),'application/json');toast(t('bck_done'),'success');}
-function importFullBackup(event){const f=event.target.files&&event.target.files[0];event.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const pkg=JSON.parse(r.result);if(!pkg||pkg.format!=='BADGEMINE_CONTROLE_BCK_V1'||!pkg.state)throw 0;if(!confirm(t('bck_import')))return;const s=pkg.state;state.employees=s.employees||[];state.companies=s.companies||[];state.gateLogs=s.gateLogs||[];state.expectedList=s.expectedList||[];state.blacklist=s.blacklist||[];state.sites=s.sites||[];state.rounds=s.rounds||[];state.agentProfiles=s.agentProfiles||[];state.activeProfileId=s.activeProfileId||'';if(s.settings)Object.assign(state,s.settings);saveState();applyTheme();applyLanguage();renderSiteSelects();renderProfiles();renderSiteSelects();renderBadges();toast(t('bck_done'),'success');}catch(_){toast(t('bck_bad'),'error');}};r.readAsText(f);}
+function backupProfile(p){
+  const copy=Object.assign({},p||{});
+  ['pin','pinHash','recoveryHash','whatsapp'].forEach(k=>delete copy[k]);
+  return copy;
+}
+function exportFullBackup(){
+  const payload={format:'BADGEMINE_CONTROLE_BCK_V1',exportedAt:new Date().toISOString(),state:{
+    employees:state.employees,companies:state.companies,gateLogs:state.gateLogs,expectedList:state.expectedList,blacklist:state.blacklist,sites:state.sites,rounds:state.rounds,
+    agentProfiles:(state.agentProfiles||[]).map(backupProfile),activeProfileId:state.activeProfileId,
+    settings:{language:state.language,theme:state.theme,sound:state.sound,vibrate:state.vibrate,geo:state.geo,contrast:state.contrast,hideAgentInfo:state.hideAgentInfo,currentSite:state.currentSite,importPriority:state.importPriority}
+  }};
+  downloadBlob('BadgeMine-Sauvegarde.bck',JSON.stringify(payload),'application/json');toast(t('bck_done'),'success');
+}
+function importFullBackup(event){
+  const f=event.target.files&&event.target.files[0];event.target.value='';if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const pkg=JSON.parse(r.result);if(!pkg||pkg.format!=='BADGEMINE_CONTROLE_BCK_V1'||!pkg.state)throw 0;
+    if(!confirm(t('bck_import')))return;
+    const s=pkg.state,oldProfiles=state.agentProfiles||[],oldById=new Map(oldProfiles.map(p=>[String(p.id),p]));
+    const imported=(s.agentProfiles||[]).map(p=>{
+      const copy=backupProfile(p),old=oldById.get(String(p.id));
+      if(old){['pin','pinHash','recoveryHash','whatsapp'].forEach(k=>{if(old[k]!==undefined)copy[k]=old[k];});}
+      return copy;
+    });
+    state.employees=s.employees||[];state.companies=s.companies||[];state.gateLogs=s.gateLogs||[];state.expectedList=s.expectedList||[];state.blacklist=s.blacklist||[];state.sites=s.sites||[];state.rounds=s.rounds||[];
+    state.agentProfiles=imported;state.activeProfileId=oldById.has(String(s.activeProfileId))?s.activeProfileId:'';
+    if(s.settings)Object.assign(state,s.settings);
+    saveState();applyTheme();applyLanguage();renderSiteSelects();renderProfiles();renderBadges();toast(t('bck_done'),'success');
+  }catch(_){toast(t('bck_bad'),'error');}};
+  r.readAsText(f);
+}
 
 async function deriveKey(pwd){const enc=new TextEncoder();const mat=await crypto.subtle.importKey('raw',enc.encode(pwd),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('badgemine-controle'),iterations:1000,hash:'SHA-256'},mat,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
 function bufToB64(buf){let s='';const b=new Uint8Array(buf);for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s);}
@@ -894,15 +1182,15 @@ function renderBadges(){
 }
 function showBadge(id){const e=state.employees.find(x=>x.id===id);if(!e)return;const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px';ov.innerHTML=`<div style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;max-width:360px;width:100%;text-align:center">${e.photo?`<img src="${esc(e.photo)}" style="width:120px;height:156px;object-fit:cover;border-radius:12px;object-position:center 20%">`:''}<h2>${esc(e.lastName||'')} ${esc(e.firstName||'')}</h2><div class="vcompany">${esc(companyNameOf(e))}</div><p class="muted">📍 ${esc(e.site||t('site_unknown'))}</p><p class="muted">${esc(e.matricule)} • ${esc(e.badgeNumber||'')}</p><p class="muted">${t('validite')} : ${esc(e.validityDate||'—')} • ${badgeStatus(e)}</p><button class="btn alt" onclick="this.closest('div').parentElement.remove()">OK</button></div>`;ov.onclick=(ev)=>{if(ev.target===ov)ov.remove();};document.body.appendChild(ov);}
 
-const CTRL_APP_VERSION='1.2.0';
+const CTRL_APP_VERSION='1.3.0';
 const CTRL_UPDATE_URL='https://martialroyal.github.io/assicoretechnologies/version-controle.json';
 async function checkForUpdates(){try{const res=await fetch(CTRL_UPDATE_URL,{cache:'no-store'});if(!res.ok)throw 0;const data=await res.json();if(data&&data.version&&data.version!==CTRL_APP_VERSION){toast(t('update_new').replace('{v}',data.version),'info');if(data.url)window.open(data.url,'_blank');}else{toast(t('update_ok'),'success');}}catch(_){toast(t('update_offline'),'error');}}
 
 /* ---- init ---- */
 async function init(){
-  if(!state.pinSet){openPinPad('setup');}else{openPinPad('lock');}
+  openPinPad('loading');
   await initStorage();purgeOld();
-  if(pinCtx)updatePinPad();
+  openPinPad(startupPinMode());
   applyTheme();applyLanguage();
   setDirection(state.direction||'IN');
   renderSiteSelects();renderProfiles();renderSiteSelects();renderBadges();
